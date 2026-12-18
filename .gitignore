@@ -1,0 +1,5 @@
+/bench/target/
+/dist/
+/node_modules/
+*.zip
+*.xpi

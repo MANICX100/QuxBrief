@@ -1,0 +1,81 @@
+#quxbrief {
+  display: flex;
+  align-items: center;
+  align-self: stretch;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  gap: 0.35em;
+  font: inherit;
+  color: var(--text-color, inherit);
+}
+
+.topToolbar > #quxbrief {
+  margin-inline: 0.25em;
+  max-width: 45%;
+}
+
+#quxbrief > div:last-child {
+  display: flex;
+  align-items: center;
+  gap: 0.2em;
+}
+
+#quxbrief [role="status"] {
+  font-size: 0.85em;
+  overflow-wrap: anywhere;
+}
+
+.topToolbar > #quxbrief [role="status"] {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#quxbrief :empty[role="status"] {
+  display: none;
+}
+
+#quxbrief button {
+  all: unset;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35em;
+  cursor: pointer;
+  height: 1.75em;
+  min-width: 1.85em;
+  padding-inline: 0.25em;
+  white-space: nowrap;
+  font-size: 0.9em;
+  border-radius: 0.35em;
+}
+
+#quxbrief button.quxbrief-star {
+  color: #238ec3;
+  font-size: inherit;
+  padding-inline: 0;
+}
+
+#quxbrief svg {
+  width: 1.28em;
+  height: 1.28em;
+  fill: currentColor;
+}
+#quxbrief path + path {
+  fill: #f59a18;
+}
+
+.articles #quxbrief .quxbrief-star::after {
+  content: "AI summary";
+  font-size: 0.85em;
+  font-weight: 600;
+}
+
+#quxbrief button:hover {
+  background-color: rgb(66 155 212 / 16%);
+}
+#quxbrief button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}

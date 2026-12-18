@@ -1,0 +1,13 @@
+{
+  "name": "quxbrief",
+  "private": true,
+  "scripts": {
+    "build": "bun scripts/package.ts",
+    "check": "bun test && bun run build && bun run lint && bun run tests/browser.ts && bun run tests/browser.ts --firefox",
+    "lint": "bunx --bun web-ext lint -s dist/firefox --no-config --warnings-as-errors"
+  },
+  "devDependencies": {
+    "playwright-core": "1.59.1",
+    "web-ext": "9.2.0"
+  }
+}
