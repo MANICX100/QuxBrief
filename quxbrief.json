@@ -1,9 +1,9 @@
 {
-    "version": "0.1.0",
+    "version": "0.1.1",
     "description": "Unpacked QuxBrief extension for Chromium and Vivaldi",
     "homepage": "https://github.com/MANICX100/QuxBrief",
     "license": "Unknown",
-    "url": "https://github.com/MANICX100/QuxBrief/releases/download/v0.1.0/QuxBrief-chromium.zip",
-    "hash": "d3437526ef901428c773c54a0a5f09922594ab873de16a2267da447447802b2b",
+    "url": "https://github.com/MANICX100/QuxBrief/releases/download/v0.1.1/QuxBrief-chromium.zip",
+    "hash": "407de2da465e0a9b9c82766e60d28bf50f4b5bf5266a7e45ac859701339f2a8d",
     "notes": "Enable Developer mode in the browser extension manager. Use Load unpacked on the current directory printed by scoop prefix quxbrief."
 }

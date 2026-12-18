@@ -6,7 +6,7 @@
 [![Browsers](https://img.shields.io/badge/Manifest_V3-Chrome_%C2%B7_Vivaldi_%C2%B7_Firefox-238ec3)](#install)
 [![Bun](https://img.shields.io/badge/dev-Bun-black)](https://bun.sh/)
 
-QuxBrief adds a **blue star with a small amber sparkle** beside the search controls in [BazQux Reader](https://bazqux.com/i/). Click it to brief yourself on **all unread headlines**, even if you're looking at one folder. When the search bar is hidden or too narrow, the star moves into its own row at the top of the feed. Nothing floats over an article.
+QuxBrief adds a **blue star with a small amber sparkle** to the top toolbar in [BazQux Reader](https://bazqux.com/). Look just left of the Settings gear. Click it to brief yourself on **all unread headlines**, even if you're looking at one folder. When the search bar is hidden or too narrow, the star moves into its own row at the top of the feed. Nothing floats over an article.
 
 QuxBrief opens a **new inactive ChatGPT tab** in the same browser window. You can keep reading while ChatGPT works. Use **Open ChatGPT** to see the answer. The extension leaves the conversation there and doesn't extract responses.
 
@@ -54,7 +54,7 @@ brew tap manicx100/quxbrief https://github.com/MANICX100/QuxBrief.git && brew in
 **Linux with curl and 7-Zip** — select `/opt/quxbrief`. Use `sudo` in place of `doas` on distributions that provide it.
 
 ```sh
-curl -fL https://github.com/MANICX100/QuxBrief/releases/download/v0.1.0/QuxBrief-chromium.zip -o QuxBrief-chromium.zip && echo 'd3437526ef901428c773c54a0a5f09922594ab873de16a2267da447447802b2b  QuxBrief-chromium.zip' | sha256sum -c - && doas 7z x QuxBrief-chromium.zip -o/opt/quxbrief
+curl -fL https://github.com/MANICX100/QuxBrief/releases/download/v0.1.1/QuxBrief-chromium.zip -o QuxBrief-chromium.zip && echo '407de2da465e0a9b9c82766e60d28bf50f4b5bf5266a7e45ac859701339f2a8d  QuxBrief-chromium.zip' | sha256sum -c - && doas 7z x QuxBrief-chromium.zip -o/opt/quxbrief
 ```
 
 ## Using the star

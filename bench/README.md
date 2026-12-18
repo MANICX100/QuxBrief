@@ -1,4 +1,14 @@
-# Performance and resource checks for 0.1.0
+# Performance and resource checks
+
+## 0.1.1 reader startup
+
+The new test opens the root URL and delays toolbar creation until after the content script runs. Version 0.1.0 timed out waiting for the star. The fix passed in Chromium and Firefox. A live Vivaldi check confirmed that the star rendered beside Settings after reloading the signed-in reader. No live headlines were submitted.
+
+The startup observer also covers the root path and survives replacement of the body element. It disconnects when the reader appears or after 30 seconds. The packaged Chromium and Firefox builds grew by 9 and 8 bytes to 7,300 and 7,383 bytes. The collector, background worker, stylesheet and native comparison are unchanged.
+
+On the same workstation, median collector times for 100, 1,000 and 10,000 items were 0.38, 2.44 and 19.21 ms before editing. Two runs after editing gave 0.31/0.27, 2.33/2.52 and 20.15/18.40 ms. The 10,000-item p95 varied from 27.78 ms before editing to 40.89 and 26.36 ms after editing in the identical collector. This harness does not load the reader UI. These variations are inconclusive. Peak process RSS was 169 MiB before and 169/167 MiB after rounding. Tracked timers and cancellation listeners returned to zero on every iteration. The browser profiling limitations below still apply.
+
+## 0.1.0 baseline
 
 The starting repository was empty. There is no earlier extension build for a regression comparison. Measurements below establish an initial baseline on a Windows x64 workstation using Bun 1.4.5. They exclude network latency and inference unless stated otherwise.
 

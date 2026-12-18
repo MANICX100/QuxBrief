@@ -49,6 +49,8 @@ try {
   await ctx.route("**/*", (route) => {
     const url = new URL(route.request().url());
     if (process.env.DEBUG) console.log("fixture", url.href);
+    if (url.href === "https://bazqux.com/")
+      return route.fulfill({ contentType: "text/html", body: "<!doctype html><body></body>" });
     if (url.href === "https://bazqux.com/i/") {
       return route.fulfill({
         contentType: "text/html",
@@ -115,6 +117,16 @@ try {
     }
     return route.abort();
   });
+  // On a signed-in landing page the reader can render after document_idle.
+  await reader.goto("https://bazqux.com/");
+  await reader.waitForTimeout(350);
+  await reader.evaluate(() => {
+    document.body.innerHTML =
+      '<div class="top" id="topId"><div class="topToolbar"><div class="flexSpacer"></div><button>Settings</button></div></div><div class="articles"></div>';
+  });
+  const star = reader.locator("#topId .topToolbar #quxbrief button svg");
+  await star.waitFor({ timeout: 2000 });
+  assert.equal(await star.count(), 1);
   await reader.goto("https://bazqux.com/i/");
   const run = reader.locator("#quxbrief button").first();
   const status = reader.locator("#quxbrief [role=status]");

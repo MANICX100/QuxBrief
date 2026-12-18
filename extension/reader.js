@@ -6,7 +6,7 @@
   const header =
     document.querySelector(".articles .msgsHeader") ?? document.querySelector(".articles");
   if (!toolbar && !header) {
-    if (!/^\/i(?:\/|$)/.test(location.pathname)) return;
+    if (location.pathname !== "/" && !/^\/i(?:\/|$)/.test(location.pathname)) return;
     // Some sessions build the reader after document_idle.
     const observer = new MutationObserver(() => {
       if (!document.querySelector(".articles, #topId .topToolbar, .top > .topToolbar")) return;
@@ -15,7 +15,7 @@
       mount();
     });
     const timer = setTimeout(() => observer.disconnect(), 30000);
-    observer.observe(document.body, { childList: true, subtree: true });
+    observer.observe(document.documentElement, { childList: true, subtree: true });
     return;
   }
 

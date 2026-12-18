@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "QuxBrief",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Summarize unread BazQux headlines, get analysis and spot software releases in a background ChatGPT tab.",
   "permissions": ["scripting"],
   "host_permissions": ["https://chatgpt.com/*"],
