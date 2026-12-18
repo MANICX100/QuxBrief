@@ -6,15 +6,18 @@ const chat = "https://chatgpt.com/";
 // Serialized by scripting.executeScript. Keep this function self-contained.
 async function submitBrief({ prompt, file }) {
   const atHome = () => location.origin === "https://chatgpt.com" && location.pathname === "/";
-  const editor = () =>
-    document.querySelector('#prompt-textarea[contenteditable="true"], textarea#prompt-textarea');
+  // ChatGPT also renders ProseMirror without the legacy prompt-textarea ID.
+  const editor = () => {
+    const rich = document.querySelector(
+      '#prompt-textarea[contenteditable="true"], .ProseMirror[contenteditable="true"]',
+    );
+    if (rich?.getClientRects().length) return rich;
+    const plain = document.querySelector("textarea#prompt-textarea");
+    return plain?.getClientRects().length ? plain : null;
+  };
   const signedIn = () =>
     document.querySelector(
-      '[data-testid="accounts-profile-button"], [data-testid="profile-button"], a[href^="/c/"]',
-    );
-  const send = () =>
-    document.querySelector(
-      'button[data-testid="send-button"], button#composer-submit-button[aria-label^="Send"]',
+      '[data-testid="accounts-profile-button"], [data-testid="profile-button"], button[aria-label="Open profile menu"], a[href^="/c/"]',
     );
   const text = (node) => (node.value ?? node.innerText).replace(/\s+/gu, " ").trim();
   const draft = "Check the draft in ChatGPT. QuxBrief did not press Send.";
@@ -30,8 +33,11 @@ async function submitBrief({ prompt, file }) {
   }
 
   const input = await waitFor(() => atHome() && signedIn() && editor(), 15000);
-  if (!input) return login;
-  const form = input.closest("form") ?? input.parentElement;
+  if (!input) {
+    if (!atHome()) return "ChatGPT did not open a new chat. Check the tab and try again.";
+    return signedIn() ? "ChatGPT is signed in but the message editor did not load." : login;
+  }
+  const form = input.closest("form") ?? input.closest("main") ?? input.parentElement;
   if (
     text(input) ||
     form.querySelector('[data-testid*="attachment"], [data-testid*="file-thumbnail"]')
@@ -56,7 +62,7 @@ async function submitBrief({ prompt, file }) {
 
   const expected = prompt.replace(/\s+/gu, " ").trim();
   const matches = () => atHome() && editor() === input && text(input) === expected;
-  if (!matches()) return draft;
+  if (!matches()) return "ChatGPT did not accept the complete prompt. Check the draft.";
   if (file) {
     const files = new DataTransfer();
     files.items.add(new File([file], "quxbrief.json", { type: "application/json" }));
@@ -74,8 +80,15 @@ async function submitBrief({ prompt, file }) {
   }
 
   const ready = await waitFor(() => {
-    const button = send();
-    if (!button || button.disabled || button.getAttribute("aria-disabled") === "true") return;
+    const button = form.querySelector(
+      'button[data-testid="send-button"], button#composer-submit-button[aria-label^="Send"], button[aria-label="Send prompt"], button[aria-label="Send"], button[title="Send"]',
+    );
+    if (
+      !button?.getClientRects().length ||
+      button.disabled ||
+      button.getAttribute("aria-disabled") === "true"
+    )
+      return;
     if (
       file &&
       (!form.innerText.includes("quxbrief.json") || form.querySelector('[role="progressbar"]'))
@@ -83,7 +96,10 @@ async function submitBrief({ prompt, file }) {
       return;
     return button;
   }, 18000);
-  if (!ready || !matches() || !signedIn()) return draft;
+  if (!ready && file && !form.innerText.includes("quxbrief.json"))
+    return "Could not attach quxbrief.json. Check uploads in ChatGPT before retrying.";
+  if (!ready) return "ChatGPT's Send button was unavailable. Check the draft.";
+  if (!matches() || !signedIn()) return draft;
   ready.click();
   return (await waitFor(() => !input.isConnected || !text(input), 5000))
     ? ""

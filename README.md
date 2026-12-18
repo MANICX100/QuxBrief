@@ -54,7 +54,7 @@ brew tap manicx100/quxbrief https://github.com/MANICX100/QuxBrief.git && brew in
 **Linux with curl and 7-Zip** — select `/opt/quxbrief`. Use `sudo` in place of `doas` on distributions that provide it.
 
 ```sh
-curl -fL https://github.com/MANICX100/QuxBrief/releases/download/v0.1.1/QuxBrief-chromium.zip -o QuxBrief-chromium.zip && echo '407de2da465e0a9b9c82766e60d28bf50f4b5bf5266a7e45ac859701339f2a8d  QuxBrief-chromium.zip' | sha256sum -c - && doas 7z x QuxBrief-chromium.zip -o/opt/quxbrief
+curl -fL https://github.com/MANICX100/QuxBrief/releases/download/v0.1.2/QuxBrief-chromium.zip -o QuxBrief-chromium.zip && echo '91bee2e008fef588e2fcaacd244d6fa1c35bed3de5edc170835aba9c2e34443c  QuxBrief-chromium.zip' | sha256sum -c - && doas 7z x QuxBrief-chromium.zip -o/opt/quxbrief
 ```
 
 ## Using the star
@@ -80,6 +80,8 @@ curl -fL https://github.com/MANICX100/QuxBrief/releases/download/v0.1.1/QuxBrief
 | No star | Refresh the signed-in reader after installing. Check site permissions. On narrow screens scroll to the feed heading. |
 | BazQux request failed | Confirm the session, subscription and connectivity. A page timeout is 30 seconds. Start again after the problem clears. |
 | ChatGPT did not load | Open the new tab. Complete sign-in or verification yourself. Ensure background tabs can load. |
+| Could not confirm your ChatGPT login | Check the account in the new tab. If you're signed in, make sure QuxBrief is updated and reload BazQux. Older builds missed the redesigned profile menu and message editor. |
+| Message editor did not load | QuxBrief detected the signed-in account but could not find a visible composer. Open ChatGPT and check that a new chat can accept a message. |
 | Existing draft | Review the draft in ChatGPT. QuxBrief will leave it alone. Clear or send it yourself before retrying. |
 | Check the draft | Inspect the prompt and any attachment before sending. A missing upload, unavailable Send button or changed editor can stop automation. |
 | Can't confirm submission | Inspect the tab before retrying to avoid duplicates. The extension never resubmits automatically. |

@@ -91,14 +91,17 @@ try {
       });
     }
     if (url.href === "https://chatgpt.com/") {
+      const modern = mode !== "normal";
       return route.fulfill({
         contentType: "text/html",
         body: `<!doctype html><meta charset="utf-8">
-        <div data-testid="accounts-profile-button"></div>
-        <form><div id="prompt-textarea" contenteditable="true">${mode === "draft" ? "existing" : ""}</div>
-        <input id="upload-files" type="file" hidden><span></span><button type="button" data-testid="send-button">Send</button></form>
+        ${modern ? '<button aria-label="Open profile menu"></button>' : '<div data-testid="accounts-profile-button"></div>'}
+        <button aria-label="Send" onclick="window.wrongButton = true">Unrelated</button>
+        <main><${modern ? "section" : "form"}><div ${modern ? 'class="ProseMirror"' : 'id="prompt-textarea"'} contenteditable="true">${mode === "draft" ? "existing" : ""}</div>
+        <input id="upload-files" type="file" hidden><span></span>
+        <button type="button" ${modern ? 'aria-label="Send"' : 'data-testid="send-button"'}>Send</button></${modern ? "section" : "form"}></main>
         <script>
-          const editor = document.querySelector("#prompt-textarea");
+          const editor = document.querySelector("[contenteditable]");
           editor.onpaste = e => {
             e.preventDefault();
             editor.innerText = e.clipboardData.getData("text/plain");
@@ -108,7 +111,7 @@ try {
             window.attached = JSON.parse(await file.text());
             document.querySelector('span').textContent = file.name;
           };
-          document.querySelector("button").onclick = () => {
+          document.querySelector("main button").onclick = () => {
             window.sent = editor.innerText;
             editor.innerText = "";
           };
@@ -162,7 +165,7 @@ try {
   }
   await reader.locator("#quxbrief button svg").waitFor();
   await checkLayout();
-  for (mode of ["normal", "file", "draft", "empty", "error"]) {
+  for (mode of ["normal", "modern", "file", "draft", "empty", "error"]) {
     const start = performance.now();
     await run.click();
     await reader.getByRole("button", { name: "Dismiss" }).waitFor({ timeout: 45000 });
@@ -176,10 +179,12 @@ try {
     } else {
       assert.ok(chat);
       const data = await chat.evaluate(() => ({
+        wrongButton: window.wrongButton,
         text: window.sent,
         file: window.attached,
-        draft: document.querySelector("#prompt-textarea").innerText,
+        draft: document.querySelector("[contenteditable]").innerText,
       }));
+      assert.equal(data.wrongButton, undefined);
       if (mode === "draft") {
         assert.equal(data.text, undefined);
         assert.equal(data.draft, "existing");
@@ -188,8 +193,8 @@ try {
         assert.match(message, /Submitted/);
         assert.match(data.text, /Key software releases/);
         assert.doesNotMatch(data.text, /PRIVATE BODY/);
-        if (mode === "normal") {
-          assert.equal(pages, 2);
+        if (mode !== "file") {
+          assert.equal(pages, mode === "normal" ? 2 : 4);
           assert.deepEqual(JSON.parse(data.text.split("Headlines:").pop()), [
             "Release & news",
             "Second item",

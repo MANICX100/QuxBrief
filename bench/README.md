@@ -1,5 +1,13 @@
 # Performance and resource checks
 
+## 0.1.2 ChatGPT composer
+
+The current web editor can render without the old prompt ID. A Chromium fixture with that markup reproduced the false login error in 0.1.1 after 15 seconds. Both Chromium and Firefox now submit through that editor and the previous one. The tests also check that an unrelated Send button outside the composer is ignored and an existing draft survives. A live signed-in Vivaldi run confirmed inline submission and a completed response. Large uploads were verified with fixtures only.
+
+The worker retains the existing bounded waits, tab listener cleanup and per-request lifetime. The additional checks for visible controls run only in the newly opened chat tab. In one run, simulated submission via the new editor took 200 ms in Chromium and 841 ms in Firefox. The Chromium and Firefox archives grew by 241 bytes each, to 7,541 and 7,624 bytes.
+
+Collector code was unchanged. Before and after medians for 100, 1,000 and 10,000 titles were 0.27/0.28, 2.31/2.56 and 18.04/18.07 ms respectively. Peak RSS was about 176 MiB in both runs. The collector benchmark runs without the changed browser code and does not establish a browser speedup or regression. Timers and abort listeners again returned to zero. The profiling limitations below still apply.
+
 ## 0.1.1 reader startup
 
 The new test opens the root URL and delays toolbar creation until after the content script runs. Version 0.1.0 timed out waiting for the star. The fix passed in Chromium and Firefox. A live Vivaldi check confirmed that the star rendered beside Settings after reloading the signed-in reader. No live headlines were submitted.

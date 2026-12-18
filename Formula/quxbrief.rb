@@ -1,9 +1,9 @@
 class Quxbrief < Formula
   desc "BazQux unread headline briefings for Chromium and Vivaldi"
   homepage "https://github.com/MANICX100/QuxBrief"
-  url "https://github.com/MANICX100/QuxBrief/releases/download/v0.1.1/QuxBrief-chromium.zip"
-  sha256 "407de2da465e0a9b9c82766e60d28bf50f4b5bf5266a7e45ac859701339f2a8d"
-  version "0.1.1"
+  url "https://github.com/MANICX100/QuxBrief/releases/download/v0.1.2/QuxBrief-chromium.zip"
+  sha256 "91bee2e008fef588e2fcaacd244d6fa1c35bed3de5edc170835aba9c2e34443c"
+  version "0.1.2"
 
   def install
     (share/"quxbrief").install "manifest.json", "reader.js", "headlines.js", "background.js", "reader.css"
