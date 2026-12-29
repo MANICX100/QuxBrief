@@ -1,7 +1,10 @@
 "use strict";
 
 const api = globalThis.browser ?? chrome;
-const chat = "https://chatgpt.com/";
+const sites = {
+  ChatGPT: { origin: "https://chatgpt.com/", path: "", func: submitBrief },
+  Claude: { origin: "https://claude.ai/", path: "new", func: prepareClaude },
+};
 
 // Serialized by scripting.executeScript. Keep this function self-contained.
 async function submitBrief({ prompt, file }) {
@@ -106,7 +109,86 @@ async function submitBrief({ prompt, file }) {
     : "Could not confirm submission. Check ChatGPT before trying again.";
 }
 
-function waitForChat(id) {
+// Also serialized. Fills a new Claude chat and leaves Send to the user.
+async function prepareClaude({ prompt, file }) {
+  const name = "quxbrief.json";
+  const shown = (selector) =>
+    [...document.querySelectorAll(selector)].find((node) => node.getClientRects().length);
+  const editor = () => shown('.ProseMirror[contenteditable="true"]');
+  // Claude can render numbered lines as a list, which drops the markers from innerText.
+  const clean = (value) =>
+    value
+      .replace(/^\s*\d+\.\s/gmu, "")
+      .replace(/\s+/gu, " ")
+      .trim();
+  async function waitFor(test, ms) {
+    const until = performance.now() + ms;
+    do {
+      const result = test();
+      if (result) return result;
+      await new Promise((resolve) => setTimeout(resolve, 150));
+    } while (performance.now() < until);
+  }
+
+  // Startup can replace the editor or restore a saved draft. Wait for it to settle.
+  const signedOut = () => /^\/(login|logout)/.test(location.pathname);
+  let input;
+  let since = 0;
+  const settled = await waitFor(() => {
+    const current = editor();
+    if (!current || current !== input) {
+      input = current;
+      since = performance.now();
+    }
+    return signedOut() || (input && performance.now() - since >= 1000);
+  }, 20000);
+  if (signedOut()) return "Sign in to Claude in the new tab and retry.";
+  if (!settled) return "Claude's message editor did not load. Check the tab and sign-in.";
+  if (
+    location.pathname !== "/new" ||
+    input.innerText.trim() ||
+    shown('[data-testid="file-thumbnail"]')
+  )
+    return "There is already a Claude draft. Send or discard it before retrying.";
+
+  const mentions = () =>
+    document.body.innerText.split(name).length +
+    document.querySelectorAll(
+      ["title", "aria-label", "alt", "data-testid"].map((a) => `[${a}*="${name}"]`).join(),
+    ).length;
+  const before = mentions();
+  const files = new DataTransfer();
+  files.items.add(new File([file], name, { type: "application/json" }));
+  const upload =
+    document.querySelector("input#chat-input-file-upload-onpage") ??
+    document.querySelector('input[type="file"][data-testid="file-upload"]');
+  if (!upload) return "Could not find Claude's file upload. Nothing was added.";
+  upload.files = files.files;
+  upload.dispatchEvent(new Event("change", { bubbles: true }));
+  const attached = await waitFor(() => mentions() > before, 18000);
+
+  // Uploading can remount the editor.
+  input = editor();
+  if (!input || input.innerText.trim() || location.pathname !== "/new")
+    return "The Claude composer changed. Check the draft.";
+  input.focus();
+  const paste = new ClipboardEvent("paste", {
+    bubbles: true,
+    cancelable: true,
+    clipboardData: new DataTransfer(),
+  });
+  // Firefox hides extension-owned transfer items from the page.
+  (paste.wrappedJSObject ?? paste).clipboardData.setData("text/plain", prompt);
+  if (input.dispatchEvent(paste) && !input.innerText.trim())
+    document.execCommand("insertText", false, prompt);
+  if (!(await waitFor(() => clean((editor() ?? input).innerText) === clean(prompt), 3000)))
+    return "Claude did not accept the complete prompt. Check the draft.";
+  return attached
+    ? ""
+    : "Could not confirm quxbrief.json in Claude. Check it before pressing Send.";
+}
+
+function waitForChat(id, origin) {
   return new Promise((resolve, reject) => {
     const finish = (error) => {
       clearTimeout(timer);
@@ -116,13 +198,13 @@ function waitForChat(id) {
       else resolve();
     };
     const removed = (tabId) => {
-      if (id === tabId) finish(new Error("ChatGPT tab closed."));
+      if (id === tabId) finish(new Error("The chat tab closed."));
     };
     const updated = (tabId, change, tab) => {
-      if (id === tabId && tab.status === "complete" && tab.url?.startsWith(chat)) finish();
+      if (id === tabId && tab.status === "complete" && tab.url?.startsWith(origin)) finish();
     };
     const timer = setTimeout(
-      () => finish(new Error("ChatGPT did not load. Check the new tab.")),
+      () => finish(new Error("The chat did not load. Check the new tab.")),
       25000,
     );
     api.tabs.onRemoved.addListener(removed);
@@ -137,24 +219,28 @@ function waitForChat(id) {
 async function handle(message, sender) {
   if (message.open != null) {
     const tab = await api.tabs.get(message.open);
-    if (!tab.url?.startsWith(chat) || tab.windowId !== sender.tab.windowId)
-      throw new Error("ChatGPT tab unavailable.");
+    if (
+      !Object.values(sites).some(({ origin }) => tab.url?.startsWith(origin)) ||
+      tab.windowId !== sender.tab.windowId
+    )
+      throw new Error("Chat tab unavailable.");
     await api.tabs.update(tab.id, { active: true });
     return {};
   }
 
-  const options = { url: chat, active: false, windowId: sender.tab.windowId };
+  const { origin, path, func } = sites[message.site];
+  const options = { url: origin + path, active: false, windowId: sender.tab.windowId };
   if (sender.tab.cookieStoreId?.startsWith("firefox-container-"))
-    throw new Error("Open BazQux and ChatGPT in regular Firefox tabs outside a container.");
+    throw new Error("Open BazQux and the chat in regular Firefox tabs outside a container.");
   const { id } = await api.tabs.create(options);
   try {
-    await waitForChat(id);
+    await waitForChat(id, origin);
     const [frame] = await api.scripting.executeScript({
       target: { tabId: id },
-      func: submitBrief,
+      func,
       args: [message.brief],
     });
-    return { id, error: frame?.result ?? "Could not prepare the ChatGPT composer." };
+    return { id, error: frame?.result ?? "Could not prepare the chat composer." };
   } catch (error) {
     return { id, error: error.message };
   }
@@ -163,7 +249,7 @@ async function handle(message, sender) {
 chrome.runtime.onMessage.addListener((message, sender, reply) => {
   if (sender.frameId !== 0 || !sender.tab || !sender.url?.startsWith("https://bazqux.com/")) return;
   handle(message, sender).then(reply, () =>
-    reply({ error: "ChatGPT tab unavailable. Please try again." }),
+    reply({ error: "Chat tab unavailable. Please try again." }),
   );
   return true;
 });

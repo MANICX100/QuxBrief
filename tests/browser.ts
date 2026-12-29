@@ -43,7 +43,7 @@ try {
   // Playwright attaches its router. Block DNS and repeat through the fixture.
   if (!gecko)
     ctx.on("page", async (page) => {
-      await page.goto("https://chatgpt.com/");
+      await page.goto(mode.startsWith("claude") ? "https://claude.ai/new" : "https://chatgpt.com/");
     });
   let pages = 0;
   await ctx.route("**/*", (route) => {
@@ -118,6 +118,44 @@ try {
         </script>`,
       });
     }
+    if (url.href === "https://claude.ai/new") {
+      return route.fulfill({
+        contentType: "text/html",
+        body: `<!doctype html><meta charset="utf-8"><main></main><script>
+        const mode = "${mode}";
+        if (mode === "claude-login") history.replaceState(null, "", "/login");
+        else setTimeout(() => {
+          document.querySelector("main").innerHTML = \`<fieldset>
+            <div class="ProseMirror" contenteditable="true"></div><div id="files"></div>
+            <input type="file" id="chat-input-file-upload-onpage" data-testid="file-upload" multiple hidden>
+            <button aria-label="Send message">Send</button></fieldset>\`;
+          let editor = document.querySelector(".ProseMirror");
+          // A saved draft appears shortly after the editor.
+          if (mode === "claude-draft") setTimeout(() => { editor.textContent = "existing"; }, 300);
+          const listen = () => { editor.onpaste = e => {
+            e.preventDefault();
+            // Numbered lines become list items without their markers in innerText.
+            editor.replaceChildren(...e.clipboardData.getData("text/plain").split("\\n").map(line => {
+              const item = document.createElement(/^\\d+\\. /.test(line) ? "li" : "p");
+              item.textContent = line.replace(/^\\d+\\. /, "");
+              return item;
+            }));
+          }; };
+          listen();
+          document.querySelector("input").onchange = async e => {
+            const file = e.target.files[0];
+            window.attached = JSON.parse(await file.text());
+            editor.replaceWith(editor = editor.cloneNode());
+            listen();
+            if (mode === "claude") setTimeout(() => {
+              document.querySelector("#files").innerHTML = '<div data-testid="file-thumbnail">' + file.name + "</div>";
+            }, 200);
+          };
+          document.querySelector("button").onclick = () => { window.sent = true; };
+        }, 200);
+        </script>`,
+      });
+    }
     return route.abort();
   });
   // On a signed-in landing page the reader can render after document_idle.
@@ -128,8 +166,8 @@ try {
       '<div class="top" id="topId"><div class="topToolbar"><div class="flexSpacer"></div><button>Settings</button></div></div><div class="articles"></div>';
   });
   const star = reader.locator("#topId .topToolbar #quxbrief button svg");
-  await star.waitFor({ timeout: 2000 });
-  assert.equal(await star.count(), 1);
+  await star.first().waitFor({ timeout: 2000 });
+  assert.equal(await star.count(), 2);
   await reader.goto("https://bazqux.com/i/");
   const run = reader.locator("#quxbrief button").first();
   const status = reader.locator("#quxbrief [role=status]");
@@ -163,8 +201,13 @@ try {
       assert.ok(fits, "control overlaps at " + width);
     }
   }
-  await reader.locator("#quxbrief button svg").waitFor();
+  await reader.locator("#quxbrief button svg").first().waitFor();
   await checkLayout();
+  if (process.env.SHOT)
+    for (const width of [500, 900]) {
+      await reader.setViewportSize({ width, height: 200 });
+      await reader.screenshot({ path: process.env.SHOT + "-" + width + ".png" });
+    }
   for (mode of ["normal", "modern", "file", "draft", "empty", "error"]) {
     const start = performance.now();
     await run.click();
@@ -205,6 +248,39 @@ try {
       await chat.waitForFunction(() => document.visibilityState === "visible");
       await chat.close();
     }
+    await reader.getByRole("button", { name: "Dismiss" }).click();
+  }
+  for (mode of ["claude", "claude-draft", "claude-login", "claude-nochip"]) {
+    const start = performance.now();
+    await reader.locator('#quxbrief button[data-site="Claude"]').click();
+    await reader.getByRole("button", { name: "Dismiss" }).waitFor({ timeout: 45000 });
+    const message = await status.innerText();
+    if (mode === "claude") await checkLayout();
+    console.log(mode, message, Math.round(performance.now() - start), "ms");
+    const chat = ctx.pages().find((p) => p.url().startsWith("https://claude.ai/"));
+    const data = await chat.evaluate(() => ({
+      sent: window.sent,
+      file: window.attached,
+      draft: document.querySelector(".ProseMirror")?.innerText,
+    }));
+    assert.equal(data.sent, undefined);
+    if (mode === "claude-draft") {
+      assert.match(message, /already a Claude draft/);
+      assert.equal(data.draft, "existing");
+      assert.equal(data.file, undefined);
+    } else if (mode === "claude-login") assert.match(message, /Sign in to Claude/);
+    else {
+      assert.match(
+        message,
+        mode === "claude" ? /^Press Send in Claude/ : /Could not confirm quxbrief/,
+      );
+      assert.deepEqual(data.file, ["Release & news", "Second item"]);
+      assert.match(data.draft, /attached quxbrief\.json/);
+      assert.doesNotMatch(data.draft, /Second item/);
+    }
+    await reader.getByText("Open Claude").click();
+    await chat.waitForFunction(() => document.visibilityState === "visible");
+    await chat.close();
     await reader.getByRole("button", { name: "Dismiss" }).click();
   }
   assert.deepEqual(errors, []);

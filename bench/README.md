@@ -1,5 +1,21 @@
 # Performance and resource checks
 
+## 0.2.0 Claude drafts
+
+**The Claude flow has not been run on the live site.** Its selectors come from public code that targets claude.ai. Simulated pages in Chromium and Firefox cover a delayed editor, an editor replaced during upload, numbered lines rendered as a list, a restored draft, a signed-out visit and an attachment that never appears. Every case checks that Send was not pressed. The Firefox run exposed an empty paste because Firefox hides extension-owned clipboard data from the page. The helper now writes to the page's own clipboard object.
+
+The helper has bounded waits and adds no listeners, observers, storage or processes. It waits one second for the editor to settle. A simulated draft took about 1.9 s in Chromium and 2.1 s in Firefox. An unconfirmed attachment is reported after about 20 s.
+
+Three interleaved collector runs of 0.1.2 and 0.2.0 on Linux x64 with Bun 1.5.0 gave these median ranges. The differences are within run-to-run variation. This benchmark does not load the browser code.
+
+| Titles | 0.1.2 (ms) | 0.2.0 (ms) |
+| ---: | ---: | ---: |
+| 100 | 0.181–0.183 | 0.178–0.180 |
+| 1,000 | 1.000–1.213 | 0.991–1.241 |
+| 10,000 | 9.070–9.310 | 9.075–9.249 |
+
+Peak RSS was 175,412–177,988 KiB before and 174,824–178,496 KiB after. Timers and abort listeners returned to zero. The new code adds 1,058 bytes to the Chromium ZIP and 1,060 to the Firefox ZIP, for 8,599 and 8,684 bytes. Repeated builds matched. The profiling limitations below still apply.
+
 ## 0.1.2 ChatGPT composer
 
 The current web editor can render without the old prompt ID. A Chromium fixture with that markup reproduced the false login error in 0.1.1 after 15 seconds. Both Chromium and Firefox now submit through that editor and the previous one. The tests also check that an unrelated Send button outside the composer is ignored and an existing draft survives. A live signed-in Vivaldi run confirmed inline submission and a completed response. Large uploads were verified with fixtures only.

@@ -55,12 +55,16 @@
 
   function reset() {
     status.textContent = "";
-    const star = button(
-      "",
-      run,
-      "AI summary — send all unread titles to ChatGPT in a background tab",
+    buttons.replaceChildren(
+      star("ChatGPT", "AI summary — send all unread titles to ChatGPT in a background tab"),
+      star("Claude", "AI summary — draft all unread titles in a background Claude tab"),
     );
-    star.className = "quxbrief-star";
+  }
+
+  function star(site, title) {
+    const node = button("", () => run(site), title);
+    node.className = "quxbrief-star";
+    node.dataset.site = site;
     const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     svg.setAttribute("viewBox", "0 0 24 24");
     svg.setAttribute("aria-hidden", "true");
@@ -72,8 +76,8 @@
       path.setAttribute("d", shape);
       svg.append(path);
     }
-    star.append(svg);
-    buttons.replaceChildren(star);
+    node.append(svg);
+    return node;
   }
 
   function request(message) {
@@ -86,7 +90,7 @@
     });
   }
 
-  async function run() {
+  async function run(site) {
     const controller = new AbortController();
     const close = button("×", reset, "Dismiss");
     status.textContent = "Collecting unread titles…";
@@ -106,11 +110,11 @@
         return;
       }
       buttons.replaceChildren();
-      status.textContent = "Preparing " + titles.length + " titles in ChatGPT…";
-      const { id, error } = await request({ brief: makeBrief(titles) });
+      status.textContent = "Preparing " + titles.length + " titles in " + site + "…";
+      const { id, error } = await request({ site, brief: makeBrief(titles, site === "Claude") });
       status.textContent =
         error ||
-        "Submitted to ChatGPT · " +
+        (site === "Claude" ? "Press Send in Claude · " : "Submitted to ChatGPT · ") +
           titles.length +
           " unique of " +
           scanned +
@@ -118,7 +122,7 @@
           (untitled ? " · " + untitled + " untitled" : "");
       if (id != null) {
         buttons.append(
-          button("Open ChatGPT", async () => {
+          button("Open " + site, async () => {
             try {
               const result = await request({ open: id });
               if (result.error) status.textContent = result.error;

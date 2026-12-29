@@ -44,6 +44,9 @@ test("deduplicates Unicode, escaped entities and whitespace, preserves release v
   expect(prompt).not.toContain("excluded body");
   expect(prompt).toContain("My take");
   expect(JSON.parse(prompt.split("Headlines:\n")[1])).toEqual(result.titles);
+  const attached = makeBrief(result.titles, true);
+  expect(attached.prompt).toContain("attached quxbrief.json");
+  expect(JSON.parse(attached.file)).toEqual(result.titles);
 });
 
 test("empty pages with a continuation are followed, cycles fail closed", async () => {

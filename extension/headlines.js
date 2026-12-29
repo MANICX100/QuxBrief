@@ -89,7 +89,8 @@ async function collectHeadlines(signal, progress) {
   return { titles, scanned, untitled };
 }
 
-function makeBrief(titles) {
+// attach keeps long or Markdown-like titles out of editors that rewrite pasted text.
+function makeBrief(titles, attach) {
   const instructions = [
     "Write a concise news briefing from the " +
       titles.length +
@@ -103,7 +104,7 @@ function makeBrief(titles) {
     "Never invent details that the headlines do not establish. Mention any unreadable or unprocessed input.",
   ].join("\n");
   const data = JSON.stringify(titles);
-  return data.length > 18000
+  return attach || data.length > 18000
     ? { prompt: instructions + "\nRead all headlines from the attached quxbrief.json.", file: data }
     : { prompt: instructions + "\n\nHeadlines:\n" + data };
 }

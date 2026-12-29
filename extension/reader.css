@@ -57,6 +57,10 @@
   padding-inline: 0;
 }
 
+#quxbrief button.quxbrief-star[data-site="Claude"] {
+  color: #c8613c;
+}
+
 #quxbrief svg {
   width: 1.28em;
   height: 1.28em;
@@ -67,7 +71,7 @@
 }
 
 .articles #quxbrief .quxbrief-star::after {
-  content: "AI summary";
+  content: attr(data-site);
   font-size: 0.85em;
   font-weight: 600;
 }
